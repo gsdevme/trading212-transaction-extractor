@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "amount": 3.71,
+      "amountInEuro": 4.32,
+      "currency": "GBP",
+      "grossAmountPerShare": 0.24,
+      "instrument": {
+        "currency": "USD",
+        "isin": "US0378331005",
+        "name": "Apple Inc.",
+        "ticker": "AAPL_US_EQ"
+      },
+      "paidOn": "2024-05-16T00:00:00.000+00:00",
+      "quantity": 2.0,
+      "reference": "DIV-0001",
+      "ticker": "AAPL_US_EQ",
+      "tickerCurrency": "USD",
+      "type": "ORDINARY"
+    },
+    {
+      "amount": 1.05,
+      "amountInEuro": 1.22,
+      "currency": "GBP",
+      "grossAmountPerShare": 0.35,
+      "instrument": {
+        "currency": "GBP",
+        "isin": "IE00B3XXRP09",
+        "name": "Vanguard S&P 500 UCITS ETF",
+        "ticker": "VUAG_EQ"
+      },
+      "paidOn": "2024-07-02T00:00:00.000+00:00",
+      "quantity": 3.0,
+      "reference": "DIV-0002",
+      "ticker": "VUAG_EQ",
+      "tickerCurrency": "GBP",
+      "type": "INTEREST"
+    }
+  ],
+  "nextPagePath": null
+}

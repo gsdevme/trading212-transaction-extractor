@@ -1,0 +1,47 @@
+{
+  "items": [
+    {
+      "amount": 1000.0,
+      "currency": "GBP",
+      "dateTime": "2024-01-10T08:00:00.000+00:00",
+      "reference": "TXN-0001",
+      "type": "DEPOSIT"
+    },
+    {
+      "amount": -250.0,
+      "currency": "GBP",
+      "dateTime": "2024-02-20T08:00:00.000+00:00",
+      "reference": "TXN-0002",
+      "type": "WITHDRAW"
+    },
+    {
+      "amount": -0.15,
+      "currency": "GBP",
+      "dateTime": "2024-02-28T08:00:00.000+00:00",
+      "reference": "TXN-0003",
+      "type": "FEE"
+    },
+    {
+      "amount": 500.0,
+      "currency": "GBP",
+      "dateTime": "2024-03-15T08:00:00.000+00:00",
+      "reference": "TXN-0004",
+      "type": "TRANSFER"
+    },
+    {
+      "amount": -75.0,
+      "currency": "GBP",
+      "dateTime": "2024-04-01T08:00:00.000+00:00",
+      "reference": "TXN-0005",
+      "type": "TRANSFER"
+    },
+    {
+      "amount": 2.5,
+      "currency": "GBP",
+      "dateTime": "2024-04-10T08:00:00.000+00:00",
+      "reference": "TXN-0006",
+      "type": "CARD_CASHBACK"
+    }
+  ],
+  "nextPagePath": null
+}

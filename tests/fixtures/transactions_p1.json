@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "amount": 1000.0,
+      "currency": "GBP",
+      "dateTime": "2024-01-10T08:00:00.000+00:00",
+      "reference": "TXN-0001",
+      "type": "DEPOSIT"
+    }
+  ],
+  "nextPagePath": "/api/v0/equity/history/transactions?limit=50&cursor=abc123"
+}

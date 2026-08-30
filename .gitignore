@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.worktrees/
+
+# IDEs
+.idea/
+
+# uv / build
+# (uv.lock IS committed)
+dist/
+
+# Runtime secrets / extracted data (never commit real account data)
+out/
+*.env
+.env

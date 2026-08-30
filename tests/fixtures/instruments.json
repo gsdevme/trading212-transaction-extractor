@@ -1,0 +1,26 @@
+[
+  {
+    "addedOn": "2019-08-01T00:00:00.000+00:00",
+    "currencyCode": "USD",
+    "extendedHours": true,
+    "isin": "US0378331005",
+    "maxOpenQuantity": 10000.0,
+    "name": "Apple Inc.",
+    "shortName": "AAPL",
+    "ticker": "AAPL_US_EQ",
+    "type": "STOCK",
+    "workingScheduleId": 1
+  },
+  {
+    "addedOn": "2019-08-01T00:00:00.000+00:00",
+    "currencyCode": "GBP",
+    "extendedHours": false,
+    "isin": "IE00B3XXRP09",
+    "maxOpenQuantity": 10000.0,
+    "name": "Vanguard S&P 500 UCITS ETF",
+    "shortName": "VUAG",
+    "ticker": "VUAG_EQ",
+    "type": "ETF",
+    "workingScheduleId": 2
+  }
+]
