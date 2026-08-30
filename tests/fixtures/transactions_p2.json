@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "amount": -250.0,
+      "currency": "GBP",
+      "dateTime": "2024-02-20T08:00:00.000+00:00",
+      "reference": "TXN-0002",
+      "type": "WITHDRAW"
+    }
+  ],
+  "nextPagePath": null
+}

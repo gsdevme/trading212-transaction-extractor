@@ -1,0 +1,108 @@
+{
+  "items": [
+    {
+      "fill": {
+        "filledAt": "2024-01-17T14:32:05.000+00:00",
+        "id": 900001,
+        "price": 175.25,
+        "quantity": 2.0,
+        "tradingMethod": "TOTV",
+        "type": "TRADE",
+        "walletImpact": {
+          "currency": "GBP",
+          "fxRate": 0.782,
+          "netValue": -274.19,
+          "realisedProfitLoss": 0.0,
+          "taxes": [
+            {
+              "chargedAt": "2024-01-17T14:32:05.000+00:00",
+              "currency": "GBP",
+              "name": "CURRENCY_CONVERSION_FEE",
+              "quantity": 0.42
+            }
+          ]
+        }
+      },
+      "order": {
+        "createdAt": "2024-01-17T14:31:50.000+00:00",
+        "currency": "GBP",
+        "id": 800001,
+        "instrument": {
+          "currency": "USD",
+          "isin": "US0378331005",
+          "name": "Apple Inc.",
+          "ticker": "AAPL_US_EQ"
+        },
+        "side": "BUY",
+        "status": "FILLED",
+        "ticker": "AAPL_US_EQ",
+        "type": "MARKET"
+      }
+    },
+    {
+      "fill": {
+        "filledAt": "2024-03-04T09:10:00.000+00:00",
+        "id": 900002,
+        "price": 63.5,
+        "quantity": 3.0,
+        "tradingMethod": "TOTV",
+        "type": "TRADE",
+        "walletImpact": {
+          "currency": "GBP",
+          "fxRate": 1.0,
+          "netValue": 190.5,
+          "realisedProfitLoss": 12.3,
+          "taxes": []
+        }
+      },
+      "order": {
+        "createdAt": "2024-03-04T09:09:40.000+00:00",
+        "currency": "GBP",
+        "id": 800002,
+        "instrument": {
+          "currency": "GBP",
+          "isin": "IE00B3XXRP09",
+          "name": "Vanguard S&P 500 UCITS ETF",
+          "ticker": "VUAG_EQ"
+        },
+        "side": "SELL",
+        "status": "FILLED",
+        "ticker": "VUAG_EQ",
+        "type": "LIMIT"
+      }
+    },
+    {
+      "fill": {
+        "filledAt": "2024-06-01T00:00:00.000+00:00",
+        "id": 900003,
+        "price": 0.0,
+        "quantity": 1.0,
+        "tradingMethod": "OTC",
+        "type": "STOCK_SPLIT",
+        "walletImpact": {
+          "currency": "GBP",
+          "fxRate": 1.0,
+          "netValue": 0.0,
+          "realisedProfitLoss": 0.0,
+          "taxes": []
+        }
+      },
+      "order": {
+        "createdAt": "2024-06-01T00:00:00.000+00:00",
+        "currency": "GBP",
+        "id": 800003,
+        "instrument": {
+          "currency": "USD",
+          "isin": "US0378331005",
+          "name": "Apple Inc.",
+          "ticker": "AAPL_US_EQ"
+        },
+        "side": "BUY",
+        "status": "FILLED",
+        "ticker": "AAPL_US_EQ",
+        "type": "MARKET"
+      }
+    }
+  ],
+  "nextPagePath": null
+}
