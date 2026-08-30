@@ -9,11 +9,11 @@ The CLI provides `--version`, `--env-file` (default `.env`), and `--env {live,de
 
 - `run` discovers accounts, resolves each key from 1Password, pulls every account's full history,
   writes the raw export, and writes per-account Wealthfolio exports. Configuration errors return
-  `2`; mapping errors return `2`; authentication or API errors (`AuthError`, `ApiError`, `OpError`)
-  return `3`; success returns `0`.
+  `2`; mapping errors return `2`; a malformed API payload (`ParseError`) returns `2`; authentication
+  or API errors (`AuthError`, `ApiError`, `OpError`) return `3`; success returns `0`.
 - `convert` needs neither network nor credentials. It defaults to `out/trading212_transactions.csv`,
   accepts `--input PATH`, and rebuilds the per-account Wealthfolio exports from the raw CSV. A
-  missing input or mapping error returns `2`; success returns `0`.
+  missing input, mapping error, or malformed raw CSV (`ParseError`) returns `2`; success returns `0`.
 
 ## Runtime configuration
 

@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 
-from trading212_extractor.api.client import ApiError, AuthError, Trading212Client
+from trading212_extractor.api.client import (
+    DEFAULT_BACKOFF_SECONDS,
+    ApiError,
+    AuthError,
+    Trading212Client,
+    _retry_after,
+)
 from trading212_extractor.api.ratelimit import RateLimiter
 
 
@@ -94,3 +102,30 @@ def test_get_gives_up_after_persistent_429() -> None:
     )
     with client, pytest.raises(ApiError, match="rate limited"):
         client.get("/api/v0/equity/history/orders")
+
+
+def test_retry_after_numeric_seconds() -> None:
+    response = httpx.Response(429, headers={"retry-after": "45"})
+    assert _retry_after(response, now=1_700_000_000.0) == 45.0
+
+
+def test_retry_after_http_date_is_honoured() -> None:
+    now = datetime(2026, 10, 21, 7, 28, 0, tzinfo=UTC)
+    response = httpx.Response(429, headers={"retry-after": "Wed, 21 Oct 2026 07:29:00 GMT"})
+    assert _retry_after(response, now=now.timestamp()) == 60.0
+
+
+def test_x_ratelimit_reset_small_value_is_a_delta() -> None:
+    response = httpx.Response(429, headers={"x-ratelimit-reset": "30"})
+    assert _retry_after(response, now=1_700_000_000.0) == 30.0
+
+
+def test_x_ratelimit_reset_absolute_epoch_is_converted_to_delta() -> None:
+    # A reset expressed as an absolute Unix epoch must not push backoff decades out.
+    response = httpx.Response(429, headers={"x-ratelimit-reset": "1700000030"})
+    assert _retry_after(response, now=1_700_000_000.0) == 30.0
+
+
+def test_retry_after_falls_back_to_default_when_unparseable() -> None:
+    response = httpx.Response(429, headers={"retry-after": "soon"})
+    assert _retry_after(response, now=1_700_000_000.0) == DEFAULT_BACKOFF_SECONDS

@@ -41,14 +41,17 @@ def histories_from_raw_csv(path: Path) -> list[AccountHistory]:
                 order_accounts.append(account)
 
             kind = row.get("kind")
-            if kind == "order":
-                orders[account].append(_order(row))
-            elif kind == "dividend":
-                dividends[account].append(_dividend(row))
-            elif kind == "transaction":
-                transactions[account].append(_transaction(row))
-            else:
+            if kind not in ("order", "dividend", "transaction"):
                 raise ParseError(f"unknown row kind: {kind!r}")
+            try:
+                if kind == "order":
+                    orders[account].append(_order(row))
+                elif kind == "dividend":
+                    dividends[account].append(_dividend(row))
+                else:
+                    transactions[account].append(_transaction(row))
+            except (KeyError, ValueError, ArithmeticError) as exc:
+                raise ParseError(f"malformed {kind} row: {exc}") from exc
 
     return [
         AccountHistory(

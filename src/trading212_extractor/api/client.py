@@ -13,6 +13,9 @@ Requests are spaced by a :class:`RateLimiter`; ``429`` responses back off using
 from __future__ import annotations
 
 import logging
+import time
+from datetime import UTC
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -24,6 +27,11 @@ logger = logging.getLogger("trading212_extractor.api")
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_MAX_RETRIES = 5
 DEFAULT_BACKOFF_SECONDS = 10.0
+
+# An ``x-ratelimit-reset`` value at or above this many seconds is treated as an
+# absolute Unix epoch timestamp rather than a delay-in-seconds delta (no
+# 6-req/min reset delta is ~11.5 days long, but epoch timestamps are ~1.7e9).
+EPOCH_THRESHOLD_SECONDS = 1_000_000.0
 
 
 class ApiError(RuntimeError):
@@ -93,16 +101,48 @@ class Trading212Client:
         raise ApiError(f"request to {path} exhausted retries")
 
 
-def _retry_after(response: httpx.Response) -> float:
-    """Derive a backoff (seconds) from ``Retry-After`` / ``x-ratelimit-reset``."""
-    for header in ("retry-after", "x-ratelimit-reset"):
-        value = response.headers.get(header)
-        if value:
-            try:
-                return max(float(value), 0.0)
-            except ValueError:
-                continue
+def _retry_after(response: httpx.Response, *, now: float | None = None) -> float:
+    """Derive a backoff (seconds) from ``Retry-After`` / ``x-ratelimit-reset``.
+
+    ``Retry-After`` may be a number of seconds or an HTTP-date; ``x-ratelimit-reset``
+    may be a seconds delta or an absolute Unix epoch. Both are normalised to a
+    non-negative delay from ``now`` (defaults to the wall clock).
+    """
+    clock = time.time() if now is None else now
+
+    retry_after = response.headers.get("retry-after")
+    if retry_after:
+        seconds = _parse_retry_after(retry_after, clock)
+        if seconds is not None:
+            return seconds
+
+    reset = response.headers.get("x-ratelimit-reset")
+    if reset:
+        try:
+            seconds = float(reset)
+        except ValueError:
+            seconds = None
+        if seconds is not None:
+            if seconds >= EPOCH_THRESHOLD_SECONDS:
+                seconds -= clock  # absolute epoch -> delta from now
+            return max(seconds, 0.0)
+
     return DEFAULT_BACKOFF_SECONDS
+
+
+def _parse_retry_after(value: str, now: float) -> float | None:
+    """Parse a ``Retry-After`` value (seconds or HTTP-date) into a delay, or None."""
+    try:
+        return max(float(value), 0.0)
+    except ValueError:
+        pass
+    try:
+        moment = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return max(moment.timestamp() - now, 0.0)
 
 
 def _json_body(response: httpx.Response, path: str) -> dict[str, Any]:

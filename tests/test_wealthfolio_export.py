@@ -18,7 +18,7 @@ from trading212_extractor.export.wealthfolio import (
     write_csv,
     write_csv_per_account,
 )
-from trading212_extractor.model import AccountHistory
+from trading212_extractor.model import AccountHistory, Money, Order, TaxCharge
 from trading212_extractor.parse.dividends import parse_dividends
 from trading212_extractor.parse.orders import parse_orders
 from trading212_extractor.parse.transactions import parse_transactions
@@ -56,7 +56,8 @@ def test_trade_orders_map_to_buy_and_sell() -> None:
     buy = grouped["BUY"][0]
     assert buy["quantity"] == "2.0"
     assert buy["unitPrice"] == "175.25"
-    assert buy["fee"] == "0.42"
+    # 0.42 GBP account-currency fee converted into the USD row currency via fxRate.
+    assert buy["fee"] == "0.5371"
     assert buy["account"] == "ISA"
 
 
@@ -196,3 +197,75 @@ def test_amount_uses_decimal_math() -> None:
     buy = _by_activity(export)["BUY"][0]
     # 2.0 * 175.25 with Decimal precision, absolute value.
     assert Decimal(buy["amount"]) == Decimal("350.50")
+
+
+def _usd_order(taxes: list[TaxCharge], *, fx_rate: Decimal | None = Decimal("0.782")) -> Order:
+    """A USD-denominated BUY fill in a GBP account (row currency != account currency)."""
+    return Order(
+        order_id=1,
+        fill_id=1,
+        ticker="AAPL_US_EQ",
+        side="BUY",
+        order_type="MARKET",
+        status="FILLED",
+        fill_type="TRADE",
+        trading_method="TOTV",
+        quantity=Decimal("2"),
+        fill_price=Money(amount=Decimal("175.25"), currency="USD"),
+        net_value=Money(amount=Decimal("-274.19"), currency="GBP"),
+        fx_rate=fx_rate,
+        filled_at=None,
+        created_at=None,
+        instrument=None,
+        taxes=taxes,
+    )
+
+
+def test_account_currency_fee_converted_to_row_currency() -> None:
+    order = _usd_order([TaxCharge("CURRENCY_CONVERSION_FEE", Decimal("0.42"), "GBP", None)])
+    export = build_rows([AccountHistory(account="ISA", orders=[order])])
+
+    row = export.rows[0]
+    assert row["currency"] == "USD"
+    assert row["fee"] == "0.5371"  # 0.42 GBP / 0.782
+    assert export.fee_warnings == []
+
+
+def test_row_currency_fee_kept_as_is() -> None:
+    order = _usd_order([TaxCharge("FINRA_FEE", Decimal("0.10"), "USD", None)])
+    export = build_rows([AccountHistory(account="ISA", orders=[order])])
+
+    assert export.rows[0]["fee"] == "0.10"  # already in the row currency, no conversion
+    assert export.fee_warnings == []
+
+
+def test_unconvertible_fee_currency_is_reported_and_omitted() -> None:
+    order = _usd_order([TaxCharge("MYSTERY_FEE", Decimal("1.00"), "EUR", None)])
+    export = build_rows([AccountHistory(account="ISA", orders=[order])])
+
+    assert export.rows[0]["fee"] == "0"  # EUR fee has no place in a USD row
+    assert any("EUR" in note for note in export.fee_warnings)
+
+
+def test_account_currency_fee_without_fx_rate_is_reported() -> None:
+    order = _usd_order(
+        [TaxCharge("CURRENCY_CONVERSION_FEE", Decimal("0.42"), "GBP", None)], fx_rate=None
+    )
+    export = build_rows([AccountHistory(account="ISA", orders=[order])])
+
+    assert export.rows[0]["fee"] == "0"  # cannot convert GBP->USD without an fxRate
+    assert any("GBP" in note for note in export.fee_warnings)
+
+
+def test_write_csv_per_account_disambiguates_slug_collisions(tmp_path: Path) -> None:
+    # "ISA 1" and "ISA-1" are distinct accounts that both slug to "isa-1".
+    first = build_rows([_history("ISA 1")]).rows
+    second = build_rows([_history("ISA-1")]).rows
+
+    paths = write_csv_per_account(first + second, tmp_path)
+
+    names = sorted(p.name for p in paths)
+    assert names == ["wealthfolio_isa-1-2.csv", "wealthfolio_isa-1.csv"]
+    # Both files exist: neither account overwrote the other.
+    assert len(paths) == 2
+    assert all(p.exists() for p in paths)

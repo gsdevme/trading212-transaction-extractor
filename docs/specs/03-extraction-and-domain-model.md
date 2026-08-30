@@ -17,13 +17,16 @@ until it is null. A safety valve stops runaway pagination after `MAX_PAGES` page
 The history endpoints allow 6 requests per minute per account, so the client enforces a minimum
 spacing of 10 seconds between requests via an injectable clock/sleeper. A `429` response backs off
 using `Retry-After` / `x-ratelimit-reset` (defaulting to a fixed delay) and retries up to a bounded
-number of attempts before raising `ApiError`. `401`/`403` raise `AuthError`; other `>= 400`
-responses and non-JSON bodies raise `ApiError`.
+number of attempts before raising `ApiError`. `Retry-After` accepts a seconds value or an HTTP-date;
+an `x-ratelimit-reset` large enough to be an absolute Unix epoch is converted to a delay from now.
+`401`/`403` raise `AuthError`; other `>= 400` responses and non-JSON bodies raise `ApiError`.
 
 ## Orchestration and deduplication
 
 Each account is extracted independently and its records are labelled with the account name. Orders
-deduplicate by `(order_id, fill_id)`; dividends and transactions deduplicate by their `reference`.
+deduplicate by `(order_id, fill_id)`, falling back to the record's full content when a fill has no
+`fill_id` so distinct fill-less corporate-action fills are not collapsed; dividends and transactions
+deduplicate by their `reference`, or by full content when the reference is blank.
 
 ## Requests and parsing shape
 

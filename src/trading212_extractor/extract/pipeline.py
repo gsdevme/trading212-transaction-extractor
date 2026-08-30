@@ -60,15 +60,17 @@ def extract_account(api: HistoryApi, account: str) -> AccountHistory:
 
     orders = _dedupe(
         _paginate(api, ORDERS_PATH, parse_orders),
-        key=lambda o: (o.order_id, o.fill_id),
+        # (order_id, fill_id) identifies a fill; when fill_id is absent, fall back
+        # to the record's content so distinct fill-less fills are not collapsed.
+        key=lambda o: (o.order_id, o.fill_id) if o.fill_id is not None else ("order", repr(o)),
     )
     dividends = _dedupe(
         _paginate(api, DIVIDENDS_PATH, parse_dividends),
-        key=lambda d: d.reference or id(d),
+        key=lambda d: d.reference or repr(d),
     )
     transactions = _dedupe(
         _paginate(api, TRANSACTIONS_PATH, parse_transactions),
-        key=lambda t: t.reference or id(t),
+        key=lambda t: t.reference or repr(t),
     )
 
     logger.info(

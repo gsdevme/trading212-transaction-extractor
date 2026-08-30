@@ -28,6 +28,7 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from trading212_extractor.model import AccountHistory, Dividend, Order, Transaction
@@ -82,13 +83,45 @@ _ACTIVITY_TYPE_SORT_ORDER = {
 class WealthfolioExport:
     rows: list[dict[str, str]]
     unmapped: list[str] = field(default_factory=list)
+    fee_warnings: list[str] = field(default_factory=list)
 
 
 def _date(value: datetime | None) -> str:
     return value.date().isoformat() if value else ""
 
 
-def _order_row(order: Order, symbols: Mapping[str, str]) -> dict[str, str]:
+def _order_fee(order: Order) -> tuple[Decimal, list[str]]:
+    """Sum an order's fees expressed in its row (instrument) currency.
+
+    Trading212 charges some taxes (e.g. ``CURRENCY_CONVERSION_FEE``) in the account
+    currency, whereas the Wealthfolio row is denominated in the instrument currency.
+    Such taxes are converted via the fill's fxRate (account-per-instrument). A tax in
+    any other currency, or one needing conversion with no usable fxRate, cannot be
+    placed in the single-currency ``fee`` column and is reported instead of guessed.
+    """
+    row_currency = order.fill_price.currency
+    account_currency = order.net_value.currency
+    total = Decimal("0")
+    converted = False
+    warnings: list[str] = []
+    for tax in order.taxes:
+        currency = tax.currency or row_currency
+        if currency == row_currency:
+            total += tax.amount
+        elif currency == account_currency and order.fx_rate:
+            total += tax.amount / order.fx_rate
+            converted = True
+        else:
+            warnings.append(
+                f"order {order.ticker}: {tax.amount} {currency} fee "
+                f"({tax.name}) not convertible to {row_currency}, omitted"
+            )
+    if converted:
+        total = total.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    return total, warnings
+
+
+def _order_row(order: Order, symbols: Mapping[str, str], fee: str) -> dict[str, str]:
     isin = order.instrument.isin if order.instrument else None
     return {
         "date": _date(order.filled_at),
@@ -98,7 +131,7 @@ def _order_row(order: Order, symbols: Mapping[str, str]) -> dict[str, str]:
         "activityType": "BUY" if order.is_buy else "SELL",
         "unitPrice": str(order.fill_price.amount),
         "currency": order.fill_price.currency,
-        "fee": str(order.fees_total),
+        "fee": fee,
         "amount": str(abs(order.quantity * order.fill_price.amount)),
         "fxRate": str(order.fx_rate) if order.fx_rate is not None else "",
         "subtype": "",
@@ -165,6 +198,7 @@ def build_rows(
     symbols = ticker_symbol_map or {}
     rows: list[dict[str, str]] = []
     unmapped: list[str] = []
+    fee_warnings: list[str] = []
 
     for history in histories:
         account = history.account
@@ -172,7 +206,9 @@ def build_rows(
             if order.fill_type != TRADE_FILL_TYPE:
                 unmapped.append(f"order fill type {order.fill_type!r} (ticker {order.ticker})")
                 continue
-            row = _order_row(order, symbols)
+            fee, fee_notes = _order_fee(order)
+            fee_warnings.extend(fee_notes)
+            row = _order_row(order, symbols, str(fee))
             row["account"] = account
             rows.append(row)
 
@@ -192,8 +228,10 @@ def build_rows(
 
     for note in dict.fromkeys(unmapped):  # unique, order-preserving
         logger.warning("unmapped record (left out of Wealthfolio): %s", note)
+    for note in dict.fromkeys(fee_warnings):
+        logger.warning("fee not exported to Wealthfolio: %s", note)
 
-    return WealthfolioExport(rows=rows, unmapped=unmapped)
+    return WealthfolioExport(rows=rows, unmapped=unmapped, fee_warnings=fee_warnings)
 
 
 def write_csv(rows: list[dict[str, str]], path: Path) -> None:
@@ -231,8 +269,18 @@ def write_csv_per_account(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
+    used_slugs: set[str] = set()
     for account, account_rows in by_account.items():
-        path = out_dir / f"{prefix}_{account_slug(account)}.csv"
+        # Disambiguate distinct account names that slug identically so one
+        # account's CSV never overwrites another's.
+        base = account_slug(account)
+        slug = base
+        suffix = 1
+        while slug in used_slugs:
+            suffix += 1
+            slug = f"{base}-{suffix}"
+        used_slugs.add(slug)
+        path = out_dir / f"{prefix}_{slug}.csv"
         write_csv(account_rows, path)
         paths.append(path)
     return paths

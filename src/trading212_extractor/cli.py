@@ -23,7 +23,7 @@ from trading212_extractor.config import RAW_CSV_NAME, RunConfig, load_run_config
 from trading212_extractor.export import raw_csv, wealthfolio
 from trading212_extractor.extract.from_raw import histories_from_raw_csv
 from trading212_extractor.extract.pipeline import extract_account
-from trading212_extractor.model import AccountHistory
+from trading212_extractor.model import AccountHistory, ParseError
 from trading212_extractor.secrets_op import OpError, fetch_api_key
 from trading212_extractor.symbology import TickerSymbolMapError, load_ticker_symbol_map
 
@@ -80,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         try:
             return _run_extraction(config)
-        except TickerSymbolMapError as exc:
+        except (TickerSymbolMapError, ParseError) as exc:
             logger.error("%s", exc)
             return 2
         except (AuthError, ApiError, OpError) as exc:
@@ -95,7 +95,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         try:
             return _run_convert(config, args.input)
-        except TickerSymbolMapError as exc:
+        except (TickerSymbolMapError, ParseError) as exc:
             logger.error("%s", exc)
             return 2
 

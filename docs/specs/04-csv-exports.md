@@ -29,8 +29,11 @@ date, symbol, instrumentType, quantity, activityType, unitPrice, currency, fee, 
 subtype, isin, account, comment
 ```
 
-Order rows use the executed fill quantity and price, `EQUITY` instrument type, the summed `fee`, an
-`amount` of `abs(quantity * unitPrice)`, the `fxRate` from the fill, and the order type as comment.
+Order rows use the executed fill quantity and price, `EQUITY` instrument type, the summed `fee`
+(expressed in the row's instrument currency — account-currency taxes are converted via the fill's
+fxRate; a fee in another currency, or one needing conversion without an fxRate, is omitted and
+reported), an `amount` of `abs(quantity * unitPrice)`, the `fxRate` from the fill, and the order type
+as comment.
 Dividend rows use the net amount with the dividend type as subtype. Cash rows use `$CASH-<currency>`
 with quantity and unit price `1`, the absolute amount, and the reference as comment. `symbol` comes
 from the symbology rules below; ISIN is always kept in its own column.
@@ -57,8 +60,10 @@ withholding is not itemised). They are retained as forward-compatible hooks.
 
 ## Ordering and per-account split
 
-Rows are written per account using safe slugs (`wealthfolio_<slug>.csv`) and sorted by date, then by
-cash-safe activity order so a running balance never dips negative on import:
+Rows are written per account using safe slugs (`wealthfolio_<slug>.csv`); distinct account names that
+slug identically are disambiguated with a numeric suffix (`…-2`) so no file overwrites another. Rows
+are sorted by date, then by cash-safe activity order so a running balance never dips negative on
+import:
 
 ```text
 TRANSFER_IN, DEPOSIT, DIVIDEND, INTEREST, SELL, FEE, TAX, WITHDRAWAL, TRANSFER_OUT, BUY

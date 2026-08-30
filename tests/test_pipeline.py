@@ -98,3 +98,73 @@ def test_extract_account_dedupes_orders_by_id_and_fill() -> None:
 
     # The repeated page's identical (order_id, fill_id) pairs are dropped.
     assert len(history.orders) == 3
+
+
+class _StubApi:
+    """Serves a single explicit page per endpoint."""
+
+    def __init__(
+        self,
+        orders: list[dict[str, Any]] | None = None,
+        dividends: list[dict[str, Any]] | None = None,
+    ) -> None:
+        self._pages: dict[str, dict[str, Any]] = {
+            ORDERS_PATH: {"items": orders or [], "nextPagePath": None},
+            DIVIDENDS_PATH: {"items": dividends or [], "nextPagePath": None},
+            TRANSACTIONS_PATH: {"items": [], "nextPagePath": None},
+        }
+
+    def get(self, path: str) -> dict[str, Any]:
+        for base, payload in self._pages.items():
+            if path.startswith(base):
+                return payload
+        raise AssertionError(path)
+
+
+def _split_order(order_id: int, filled_at: str) -> dict[str, Any]:
+    # A corporate-action fill has no fill id (fill_id parses to None).
+    return {
+        "fill": {
+            "type": "STOCK_SPLIT",
+            "quantity": 1.0,
+            "price": 0.0,
+            "filledAt": filled_at,
+            "walletImpact": {"currency": "GBP", "netValue": 0.0},
+        },
+        "order": {"id": order_id, "side": "BUY", "status": "FILLED", "type": "MARKET"},
+    }
+
+
+def test_dedupe_keeps_distinct_fill_less_fills() -> None:
+    # Two distinct fills share order_id with no fill_id; the third repeats the first.
+    api = _StubApi(
+        orders=[
+            _split_order(700, "2024-01-01T00:00:00Z"),
+            _split_order(700, "2024-02-02T00:00:00Z"),
+            _split_order(700, "2024-01-01T00:00:00Z"),
+        ]
+    )
+
+    history = extract_account(api, "ISA")
+
+    # The two distinct fill-less fills survive; only the exact duplicate is dropped.
+    assert len(history.orders) == 2
+
+
+def test_dedupe_blank_reference_records_by_content() -> None:
+    dividend = {
+        "reference": "",
+        "ticker": "AAPL_US_EQ",
+        "type": "ORDINARY",
+        "quantity": 1.0,
+        "amount": 1.0,
+        "currency": "GBP",
+        "grossAmountPerShare": 1.0,
+        "paidOn": "2024-01-01T00:00:00Z",
+    }
+    api = _StubApi(dividends=[dict(dividend), dict(dividend)])
+
+    history = extract_account(api, "ISA")
+
+    # Identical dividends with a blank reference collapse instead of being kept as two.
+    assert len(history.dividends) == 1

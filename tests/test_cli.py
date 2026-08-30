@@ -57,6 +57,33 @@ def test_convert_missing_input_returns_2(tmp_path: Path) -> None:
     assert result == 2
 
 
+def test_convert_reports_malformed_raw_csv(tmp_path: Path, monkeypatch: Any, caplog: Any) -> None:
+    raw_path = tmp_path / "raw.csv"
+    with raw_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=raw_csv.COLUMNS)
+        writer.writeheader()
+        bad = dict.fromkeys(raw_csv.COLUMNS, "")
+        # A valid order kind but a non-numeric order_id: must exit 2, not crash.
+        bad.update(
+            {
+                "kind": "order",
+                "order_id": "NaN",
+                "quantity": "1",
+                "unit_price": "1",
+                "net_value": "0",
+                "currency": "GBP",
+            }
+        )
+        writer.writerow(bad)
+    config = RunConfig(output_dir=tmp_path / "out")
+    monkeypatch.setattr(cli, "load_run_config", lambda **_kwargs: config)
+
+    result = cli.main(["convert", "--input", str(raw_path)])
+
+    assert result == 2
+    assert "malformed order row" in caplog.text
+
+
 def test_convert_reports_invalid_ticker_symbol_map(
     tmp_path: Path, monkeypatch: Any, caplog: Any
 ) -> None:
