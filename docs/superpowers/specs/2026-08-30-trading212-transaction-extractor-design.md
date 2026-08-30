@@ -125,6 +125,16 @@ negative. Symbols use the map with a suffix-strip fallback; ISIN stays separate.
 
 ## 7. Milestones
 
-M0 specs + agent + scaffold *(this phase)* → M1 parsers → M2 client/rate-limit → M3 exporters →
-M4 orchestration + live smoke. Each post-M0 milestone is implemented under TDD against committed
-fixtures.
+Each post-M0 milestone is implemented under TDD against committed fixtures.
+
+- [x] M0 specs + agent + scaffold
+- [x] M1 parsers
+- [x] M2 client / rate-limit
+- [x] M3 exporters
+- [x] M4 orchestration
+- [ ] Live smoke test (real T212 API)
+
+### Post-plan hardening
+
+- [x] Code-review round — fee currency conversion, dedup fallbacks, epoch/HTTP-date backoff,
+  `ParseError` handling (commit `72a980c`)
